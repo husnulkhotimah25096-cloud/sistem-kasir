@@ -1,36 +1,40 @@
 """Data contoh untuk simulasi dan demo Litera House.
 
-Dipanggil oleh simulasi.py:
-    _, buku, pelanggan = buat_data_contoh()
+Format kode buku: <KATEGORI>-<NOMOR URUT>, misalnya NVL-001 (Novel), SCI-001 (Sains).
+Prefix kode sama dengan id kategori, jadi petugas langsung tahu jenis buku dari kodenya.
+
+Dipanggil oleh simulasi.py dan ui.py:
+    kategori, buku, pelanggan = buat_data_contoh()
 """
 
 from buku import BukuFiksi, BukuNonFiksi
 from kategori import Kategori
 from pelanggan import Pelanggan
 
-# (id_kategori, nama_kategori, deskripsi)
+# (id_kategori = prefix kode, nama_kategori, deskripsi)
 _DATA_KATEGORI = [
-    ("K01", "Fiksi", "Novel dan cerita rekaan"),
-    ("K02", "Nonfiksi", "Buku berbasis fakta dan pengetahuan"),
-    ("K03", "Pengembangan Diri", "Buku pengembangan kebiasaan dan karakter"),
+    ("NVL", "Novel", "Buku cerita panjang"),
+    ("SLF", "Pengembangan Diri", "Buku pengembangan kebiasaan dan karakter"),
+    ("HIS", "Sejarah", "Buku sejarah dan peradaban"),
+    ("SCI", "Sains", "Buku ilmu pengetahuan alam"),
+    ("CMP", "Komputer", "Buku pemrograman dan teknologi"),
+    ("CHD", "Anak-anak", "Buku bacaan anak"),
 ]
 
-# Buku fiksi: (kode, judul, penulis, harga, stok, id_kategori, genre)
-_DATA_FIKSI = [
-    ("B001", "Laskar Pelangi", "Andrea Hirata", 89000, 30, "K01", "Drama"),
-    ("B002", "Bumi Manusia", "Pramoedya Ananta Toer", 110000, 25, "K01", "Sejarah"),
-    ("B003", "Laut Bercerita", "Leila S. Chudori", 105000, 20, "K01", "Sejarah"),
-    ("B004", "Pulang", "Leila S. Chudori", 98000, 18, "K01", "Drama"),
-    ("B005", "Cantik Itu Luka", "Eka Kurniawan", 115000, 12, "K01", "Realisme Magis"),
-    ("B006", "Dilan 1990", "Pidi Baiq", 79000, 28, "K01", "Romansa"),
-    ("B007", "Negeri 5 Menara", "A. Fuadi", 85000, 22, "K01", "Inspiratif"),
-]
-
-# Buku nonfiksi: (kode, judul, penulis, harga, stok, id_kategori, bidang)
-_DATA_NONFIKSI = [
-    ("B008", "Filosofi Teras", "Henry Manampiring", 98000, 35, "K03", "Filsafat"),
-    ("B009", "Atomic Habits", "James Clear", 120000, 40, "K03", "Psikologi"),
-    ("B010", "Sapiens", "Yuval Noah Harari", 150000, 8, "K02", "Sejarah"),  # stok tipis: memicu restock
+# (kelas, kode, judul, penulis, harga, stok, id_kategori, genre/bidang)
+_DATA_BUKU = [
+    (BukuFiksi, "NVL-001", "Laskar Pelangi", "Andrea Hirata", 89000, 30, "NVL", "Drama"),
+    (BukuFiksi, "NVL-002", "Bumi Manusia", "Pramoedya Ananta Toer", 110000, 25, "NVL", "Sejarah"),
+    (BukuFiksi, "NVL-003", "Laut Bercerita", "Leila S. Chudori", 105000, 20, "NVL", "Sejarah"),
+    (BukuFiksi, "NVL-004", "Pulang", "Leila S. Chudori", 98000, 18, "NVL", "Drama"),
+    (BukuFiksi, "NVL-005", "Dilan 1990", "Pidi Baiq", 79000, 28, "NVL", "Romansa"),
+    (BukuFiksi, "NVL-006", "Negeri 5 Menara", "A. Fuadi", 85000, 22, "NVL", "Inspiratif"),
+    (BukuNonFiksi, "SLF-001", "Filosofi Teras", "Henry Manampiring", 98000, 35, "SLF", "Filsafat"),
+    (BukuNonFiksi, "SLF-002", "Atomic Habits", "James Clear", 120000, 40, "SLF", "Psikologi"),
+    (BukuNonFiksi, "HIS-001", "Sapiens", "Yuval Noah Harari", 150000, 8, "HIS", "Sejarah"),  # stok tipis: memicu restock
+    (BukuNonFiksi, "SCI-001", "Cosmos", "Carl Sagan", 135000, 15, "SCI", "Astronomi"),
+    (BukuNonFiksi, "CMP-001", "Python Crash Course", "Eric Matthes", 175000, 12, "CMP", "Pemrograman"),
+    (BukuFiksi, "CHD-001", "Pangeran Kecil", "Antoine de Saint-Exupery", 65000, 20, "CHD", "Fantasi"),
 ]
 
 # (id, nama, nomor_hp, alamat)
@@ -54,10 +58,10 @@ def buat_data_contoh():
     kategori = {k[0]: Kategori(*k) for k in _DATA_KATEGORI}
 
     daftar_buku = []
-    for kode, judul, penulis, harga, stok, id_kat, genre in _DATA_FIKSI:
-        daftar_buku.append(BukuFiksi(kode, judul, penulis, harga, stok, kategori[id_kat], genre))
-    for kode, judul, penulis, harga, stok, id_kat, bidang in _DATA_NONFIKSI:
-        daftar_buku.append(BukuNonFiksi(kode, judul, penulis, harga, stok, kategori[id_kat], bidang))
+    for kelas, kode, judul, penulis, harga, stok, id_kat, detail in _DATA_BUKU:
+        if kode.split("-")[0] != id_kat:  # penjaga: prefix kode harus sama dengan kategori
+            raise ValueError(f"Kode {kode} tidak cocok dengan kategori {id_kat}.")
+        daftar_buku.append(kelas(kode, judul, penulis, harga, stok, kategori[id_kat], detail))
 
     daftar_pelanggan = [Pelanggan(*p) for p in _DATA_PELANGGAN]
     return list(kategori.values()), daftar_buku, daftar_pelanggan
@@ -67,4 +71,4 @@ if __name__ == "__main__":
     _, buku, pelanggan = buat_data_contoh()
     print(f"{len(buku)} buku dan {len(pelanggan)} pelanggan berhasil dibuat.")
     for b in buku:
-        print(f"  {b.get_kode_buku()}  {b.get_judul():<22} stok {b.get_stok()}")
+        print(f"  {b.get_kode_buku():<8} {b.get_judul():<22} stok {b.get_stok()}")

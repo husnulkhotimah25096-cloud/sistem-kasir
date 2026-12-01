@@ -757,6 +757,14 @@ class AplikasiLiteraHouse(tk.Tk):
     def refresh_semua(self):
         for frame in self.tab.values():
             frame.refresh()
+        self.simpan_data()
+
+    def simpan_data(self):
+        from penyimpanan import FILE_DATA, simpan_data
+        try:
+            simpan_data(self, FILE_DATA)
+        except OSError as e:
+            self.status(f"Data tidak dapat disimpan: {e}")
 
     def status(self, teks):
         self.var_status.set(teks)
@@ -801,24 +809,20 @@ class AplikasiLiteraHouse(tk.Tk):
 
     def tampilkan_struk(self, transaksi):
         return self.tampilkan_teks(f"Struk {transaksi.get_id_transaksi()}", transaksi.cetak_struk())
-
+    
     def isi_data_contoh(self):
-        """Data awal supaya aplikasi langsung bisa dicoba (hilang saat aplikasi ditutup)."""
-        novel = Kategori("K01", "Novel", "Buku cerita panjang")
-        diri = Kategori("K02", "Pengembangan Diri", "Buku pengembangan pribadi")
-        sains = Kategori("K03", "Sains", "Buku ilmu pengetahuan")
-        for k in (novel, diri, sains):
+        """Memuat data tersimpan; bila belum ada, memakai data contoh."""
+        from penyimpanan import FILE_DATA, muat_data
+        if muat_data(self, FILE_DATA):
+            return
+        from data_contoh import buat_data_contoh
+        kategori, buku, pelanggan = buat_data_contoh()
+        for k in kategori:
             k.tambah_kategori(self.daftar_kategori)
-        for b in (
-            BukuFiksi("B001", "Laskar Pelangi", "Andrea Hirata", 85000, 12, novel, "Drama"),
-            BukuFiksi("B002", "Bumi", "Tere Liye", 90000, 8, novel, "Fantasi"),
-            BukuNonFiksi("B003", "Atomic Habits", "James Clear", 110000, 5, diri, "Psikologi"),
-            BukuNonFiksi("B004", "Sapiens", "Yuval Noah Harari", 135000, 4, sains, "Sejarah"),
-            BukuFiksi("B005", "Dilan 1990", "Pidi Baiq", 70000, 0, novel, "Roman"),
-        ):
+        for b in buku:
             b.tambah_buku(self.daftar_buku)
-        Pelanggan("P001", "Budi Santoso", "081234567890", "Pekalongan").tambah_pelanggan(self.daftar_pelanggan)
-        Pelanggan("P002", "Siti Aminah", "081298765432", "Semarang").tambah_pelanggan(self.daftar_pelanggan)
+        for p in pelanggan:
+            p.tambah_pelanggan(self.daftar_pelanggan)
 
 
 def main():

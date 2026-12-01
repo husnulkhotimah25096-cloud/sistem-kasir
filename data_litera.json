@@ -1,0 +1,217 @@
+{
+  "versi": 1,
+  "kategori": [
+    {
+      "id": "NVL",
+      "nama": "Novel",
+      "deskripsi": "Buku cerita panjang"
+    },
+    {
+      "id": "SLF",
+      "nama": "Pengembangan Diri",
+      "deskripsi": "Buku pengembangan kebiasaan dan karakter"
+    },
+    {
+      "id": "HIS",
+      "nama": "Sejarah",
+      "deskripsi": "Buku sejarah dan peradaban"
+    },
+    {
+      "id": "SCI",
+      "nama": "Sains",
+      "deskripsi": "Buku ilmu pengetahuan alam"
+    },
+    {
+      "id": "CMP",
+      "nama": "Komputer",
+      "deskripsi": "Buku pemrograman dan teknologi"
+    },
+    {
+      "id": "CHD",
+      "nama": "Anak-anak",
+      "deskripsi": "Buku bacaan anak"
+    }
+  ],
+  "buku": [
+    {
+      "jenis": "fiksi",
+      "kode": "NVL-001",
+      "judul": "Laskar Pelangi",
+      "penulis": "Andrea Hirata",
+      "harga": 89000,
+      "stok": 30,
+      "kategori": "NVL",
+      "detail": "Drama"
+    },
+    {
+      "jenis": "fiksi",
+      "kode": "NVL-002",
+      "judul": "Bumi Manusia",
+      "penulis": "Pramoedya Ananta Toer",
+      "harga": 110000,
+      "stok": 25,
+      "kategori": "NVL",
+      "detail": "Sejarah"
+    },
+    {
+      "jenis": "fiksi",
+      "kode": "NVL-003",
+      "judul": "Laut Bercerita",
+      "penulis": "Leila S. Chudori",
+      "harga": 105000,
+      "stok": 20,
+      "kategori": "NVL",
+      "detail": "Sejarah"
+    },
+    {
+      "jenis": "fiksi",
+      "kode": "NVL-004",
+      "judul": "Pulang",
+      "penulis": "Leila S. Chudori",
+      "harga": 98000,
+      "stok": 18,
+      "kategori": "NVL",
+      "detail": "Drama"
+    },
+    {
+      "jenis": "fiksi",
+      "kode": "NVL-005",
+      "judul": "Dilan 1990",
+      "penulis": "Pidi Baiq",
+      "harga": 79000,
+      "stok": 28,
+      "kategori": "NVL",
+      "detail": "Romansa"
+    },
+    {
+      "jenis": "fiksi",
+      "kode": "NVL-006",
+      "judul": "Negeri 5 Menara",
+      "penulis": "A. Fuadi",
+      "harga": 85000,
+      "stok": 22,
+      "kategori": "NVL",
+      "detail": "Inspiratif"
+    },
+    {
+      "jenis": "nonfiksi",
+      "kode": "SLF-001",
+      "judul": "Filosofi Teras",
+      "penulis": "Henry Manampiring",
+      "harga": 98000,
+      "stok": 35,
+      "kategori": "SLF",
+      "detail": "Filsafat"
+    },
+    {
+      "jenis": "nonfiksi",
+      "kode": "SLF-002",
+      "judul": "Atomic Habits",
+      "penulis": "James Clear",
+      "harga": 120000,
+      "stok": 40,
+      "kategori": "SLF",
+      "detail": "Psikologi"
+    },
+    {
+      "jenis": "nonfiksi",
+      "kode": "HIS-001",
+      "judul": "Sapiens",
+      "penulis": "Yuval Noah Harari",
+      "harga": 150000,
+      "stok": 8,
+      "kategori": "HIS",
+      "detail": "Sejarah"
+    },
+    {
+      "jenis": "nonfiksi",
+      "kode": "SCI-001",
+      "judul": "Cosmos",
+      "penulis": "Carl Sagan",
+      "harga": 135000,
+      "stok": 15,
+      "kategori": "SCI",
+      "detail": "Astronomi"
+    },
+    {
+      "jenis": "nonfiksi",
+      "kode": "CMP-001",
+      "judul": "Python Crash Course",
+      "penulis": "Eric Matthes",
+      "harga": 175000,
+      "stok": 12,
+      "kategori": "CMP",
+      "detail": "Pemrograman"
+    },
+    {
+      "jenis": "fiksi",
+      "kode": "CHD-001",
+      "judul": "Pangeran Kecil",
+      "penulis": "Antoine de Saint-Exupery",
+      "harga": 65000,
+      "stok": 20,
+      "kategori": "CHD",
+      "detail": "Fantasi"
+    },
+    {
+      "jenis": "fiksi",
+      "kode": "NVL-007",
+      "judul": "Bumi",
+      "penulis": "Tere Liye",
+      "harga": 108500,
+      "stok": 10,
+      "kategori": "NVL",
+      "detail": "Fantasi"
+    }
+  ],
+  "pelanggan": [
+    {
+      "id": "P001",
+      "nama": "Budi Santoso",
+      "hp": "081234567801",
+      "alamat": "Pekalongan"
+    },
+    {
+      "id": "P002",
+      "nama": "Siti Aminah",
+      "hp": "081234567802",
+      "alamat": "Batang"
+    },
+    {
+      "id": "P003",
+      "nama": "Agus Prasetyo",
+      "hp": "081234567803",
+      "alamat": "Pekalongan"
+    },
+    {
+      "id": "P004",
+      "nama": "Dewi Lestari",
+      "hp": "081234567804",
+      "alamat": "Pemalang"
+    },
+    {
+      "id": "P005",
+      "nama": "Rizky Ramadhan",
+      "hp": "081234567805",
+      "alamat": "Pekalongan"
+    },
+    {
+      "id": "P006",
+      "nama": "Putri Anggraini",
+      "hp": "081234567806",
+      "alamat": "Kendal"
+    },
+    {
+      "id": "P007",
+      "nama": "Hendra Wijaya",
+      "hp": "081234567807",
+      "alamat": "Batang"
+    },
+    {
+      "id": "P008",
+      "nama": "Nur Azizah",
+      "hp": "081234567808",
+      "alamat": "Pekalongan"
+    }
+  ]
+}
