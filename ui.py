@@ -17,6 +17,7 @@ from kategori import Kategori
 from pelanggan import Pelanggan
 from penjualan import Penjualan
 from transaksi import Transaksi
+from tab_simulasi import TabSimulasi
 
 WARNA_JUDUL = "#1f3a5f"
 WARNA_HABIS = "#b00020"
