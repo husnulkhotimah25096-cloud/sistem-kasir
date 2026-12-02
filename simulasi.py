@@ -1,18 +1,3 @@
-"""Simulasi antrean kasir Litera House dengan SimPy.
-
-Pelanggan datang secara acak, mengantre di kasir (simpy.Resource), dilayani,
-lalu membayar. Selain itu:
-  - Waktu layanan bergantung pada jumlah buku yang dibeli.
-  - Transaksi diproses oleh class asli proyek: Transaksi, Buku, Penjualan.
-    Bila stok ternyata sudah diambil pelanggan lain saat antre, StokTidakCukupError
-    ditangani dan buku itu tidak jadi dibeli.
-  - Proses pemantau stok memesan ulang buku yang hampir habis (restock tiba
-    setelah jeda tertentu).
-
-Menjalankan dari terminal:
-    python simulasi.py                 # ringkasan + jendela grafik
-    python simulasi.py --png hasil.png --gif replay.gif --tanpa-tampilan
-"""
 import argparse
 import copy
 import math
@@ -23,6 +8,21 @@ import simpy
 from exceptions import StokTidakCukupError
 from penjualan import Penjualan
 from transaksi import Transaksi
+
+
+class PengamatSimulasi:
+    """Penerima kejadian simulasi. Semua method kosong: turunkan class ini dan
+    timpa method yang dibutuhkan untuk menampilkan simulasi secara live."""
+
+    def pelanggan_tiba(self, t, nomor, jumlah_judul): pass
+    def pelanggan_pergi(self, t, nomor, alasan): pass
+    def mulai_dilayani(self, t, kasir, nomor, trx, nama_pelanggan): pass
+    def buku_dipindai(self, t, kasir, trx, buku, jumlah): pass
+    def buku_gagal(self, t, kasir, trx, buku): pass
+    def pembayaran(self, t, kasir, trx, total, uang, kembalian): pass
+    def transaksi_selesai(self, t, kasir, trx): pass
+    def transaksi_batal(self, t, kasir, trx): pass
+    def restock_tiba(self, t, judul, jumlah): pass
 
 
 class SimulasiToko:
@@ -54,7 +54,15 @@ class SimulasiToko:
         self.waktu_restock = float(waktu_restock)
         self.interval_catat = float(interval_catat)
         self.peluang_member = peluang_member
-        self.penjualan = None  # terisi setelah jalankan()
+        self.penjualan = None  # terisi setelah mulai()
+        self.env = None
+        self.selesai = False
+        self.pengamat = PengamatSimulasi()
+
+    @property
+    def sekarang(self):
+        """Waktu simulasi saat ini (detik)."""
+        return self.env.now if self.env is not None else 0.0
 
     # ------------------------------------------------------------ proses SimPy
     def _kedatangan(self):
@@ -71,42 +79,66 @@ class SimulasiToko:
         tersedia = [b for b in self.buku if b.get_stok() > 0]
         if not tersedia:  # semua rak kosong, pelanggan langsung pulang
             self.pergi_stok_habis += 1
+            self.pengamat.pelanggan_pergi(tiba, nomor, "semua buku habis")
             return
         banyak_judul = min(len(tersedia), self.rng.choice((1, 1, 1, 2, 2, 3)))
         belanja = [(b, self.rng.randint(1, 2)) for b in self.rng.sample(tersedia, banyak_judul)]
         kesabaran = self.rng.uniform(300, 900)
+        self.pengamat.pelanggan_tiba(tiba, nomor, banyak_judul)
 
         with self.kasir.request() as antre:
             hasil = yield antre | self.env.timeout(kesabaran)
             if antre not in hasil:  # kesabaran habis sebelum dilayani
                 self.pergi_bosan += 1
+                self.pengamat.pelanggan_pergi(self.env.now, nomor, "antre terlalu lama")
                 return
             self.tunggu.append(self.env.now - tiba)
+            nomor_kasir = min(self.kasir_bebas)
+            self.kasir_bebas.remove(nomor_kasir)
             mulai = self.env.now
-            jumlah_item = sum(jumlah for _, jumlah in belanja)
-            yield self.env.timeout(max(15.0, self.rng.gauss(40 + 25 * jumlah_item, 10)))
+            yield from self._layani(nomor, nomor_kasir, belanja)
             self.interval_sibuk.append((mulai, self.env.now))
-            self._proses_transaksi(nomor, belanja)
+            self.kasir_bebas.append(nomor_kasir)
 
-    def _proses_transaksi(self, nomor, belanja):
-        """Memakai class asli proyek untuk memproses satu transaksi."""
+    def _layani(self, nomor, kasir, belanja):
+        """Satu pelanggan di kasir: pindai buku satu per satu, bayar, cetak struk.
+        Memakai class asli proyek (Transaksi, Buku, Penjualan)."""
+        env = self.env
+        jumlah_item = sum(jumlah for _, jumlah in belanja)
+        durasi = max(15.0, self.rng.gauss(40 + 25 * jumlah_item, 10))
         pelanggan = None
         if self.pelanggan and self.rng.random() < self.peluang_member:
             pelanggan = self.rng.choice(self.pelanggan)
         trx = Transaksi.buat_transaksi(f"S{nomor:04d}", pelanggan)
+        self.pengamat.mulai_dilayani(env.now, kasir, nomor, trx,
+                                     pelanggan.get_nama() if pelanggan else "Umum")
+
+        waktu_pindai = durasi * 0.70 / len(belanja)  # 70% waktu layanan untuk memindai buku
         for buku, jumlah in belanja:
+            yield env.timeout(waktu_pindai)
             try:
                 trx.tambah_detail_transaksi(buku, jumlah)
             except StokTidakCukupError:
                 # stok diambil pelanggan lain saat antre: buku ini tidak jadi dibeli
                 self.item_gagal += 1
+                self.pengamat.buku_gagal(env.now, kasir, trx, buku)
+            else:
+                self.pengamat.buku_dipindai(env.now, kasir, trx, buku, jumlah)
+
         if not trx.get_daftar_detail():
             trx.batalkan_transaksi()
             self.pergi_stok_habis += 1
+            self.pengamat.transaksi_batal(env.now, kasir, trx)
             return
-        uang = math.ceil(trx.hitung_total() / 50000) * 50000  # dibayar dengan kelipatan 50 ribu
+
+        yield env.timeout(durasi * 0.15)  # pelanggan membayar
+        total = trx.hitung_total()
+        uang = math.ceil(total / 50000) * 50000  # dibayar dengan kelipatan 50 ribu
         trx.proses_pembayaran(uang)
+        self.pengamat.pembayaran(env.now, kasir, trx, total, uang, uang - total)
+        yield env.timeout(durasi * 0.15)  # struk dicetak
         trx.simpan_transaksi(self.penjualan)
+        self.pengamat.transaksi_selesai(env.now, kasir, trx)
 
     def _pantau_stok(self):
         """Memesan ulang buku yang stoknya di bawah batas (satu pesanan per judul)."""
@@ -123,6 +155,7 @@ class SimulasiToko:
         buku.tambah_stok(self.jumlah_restock)
         self.sedang_restock.discard(buku.get_kode_buku())
         self.log_restock.append((self.env.now, buku.get_judul(), self.jumlah_restock))
+        self.pengamat.restock_tiba(self.env.now, buku.get_judul(), self.jumlah_restock)
 
     def _pencatat(self):
         while True:
@@ -140,12 +173,14 @@ class SimulasiToko:
             "pergi": self.pergi_stok_habis + self.pergi_bosan,
         })
 
-    # ------------------------------------------------------------------ jalankan
-    def jalankan(self):
-        """Menjalankan satu simulasi penuh. Hasil sama bila seed sama."""
+    # ------------------------------------------------------------------ kendali
+    def mulai(self, pengamat=None):
+        """Menyiapkan simulasi dari awal (waktu 0). Hasil sama bila seed sama."""
+        self.pengamat = pengamat or PengamatSimulasi()
         self.rng = random.Random(self.seed)
         self.env = simpy.Environment()
         self.kasir = simpy.Resource(self.env, capacity=self.jumlah_kasir)
+        self.kasir_bebas = list(range(1, self.jumlah_kasir + 1))  # nomor kasir yang kosong
         self.buku = copy.deepcopy(self._buku_awal)
         self.pelanggan = copy.deepcopy(self._pelanggan_awal)
         self.penjualan = Penjualan()
@@ -156,14 +191,35 @@ class SimulasiToko:
         self.snapshots = []
         self.log_restock = []
         self.sedang_restock = set()
-        stok_awal = {b.get_judul(): b.get_stok() for b in self.buku}
+        self.stok_awal = {b.get_judul(): b.get_stok() for b in self.buku}
+        self.selesai = False
 
         self.env.process(self._kedatangan())
         self.env.process(self._pantau_stok())
         self.env.process(self._pencatat())
-        self.env.run(until=self.durasi)
-        self._ambil_snapshot()  # keadaan akhir
 
+    def maju(self, sampai):
+        """Menjalankan simulasi sampai waktu `sampai` (detik; paling jauh sampai durasi)."""
+        if self.env is None:
+            raise RuntimeError("Panggil mulai() dulu.")
+        if self.selesai:
+            return
+        sampai = min(float(sampai), self.durasi)
+        if sampai > self.env.now:
+            self.env.run(until=sampai)
+        if self.env.now >= self.durasi:
+            self._ambil_snapshot()  # keadaan akhir
+            self.selesai = True
+
+    def jalankan(self, pengamat=None):
+        """Menjalankan satu simulasi penuh dan mengembalikan dict hasil."""
+        self.mulai(pengamat)
+        self.maju(self.durasi)
+        return self.hasil()
+
+    def hasil(self):
+        if not self.selesai:
+            raise RuntimeError("Simulasi belum selesai.")
         sibuk = sum(min(selesai, self.durasi) - mulai
                     for mulai, selesai in self.interval_sibuk if mulai < self.durasi)
         laporan = self.penjualan.buat_laporan_penjualan()
@@ -194,7 +250,7 @@ class SimulasiToko:
             "snapshots": self.snapshots,
             "restock": list(self.log_restock),
             "judul_buku": [b.get_judul() for b in self.buku],
-            "stok_awal": stok_awal,
+            "stok_awal": self.stok_awal,
             "stok_akhir": {b.get_judul(): b.get_stok() for b in self.buku},
             "stok_maks": max(max(s["stok"].values()) for s in self.snapshots),
         }

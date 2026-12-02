@@ -1,14 +1,3 @@
-"""Visualisasi hasil simulasi Litera House (matplotlib).
-
-Semua fungsi menerima dict hasil dari SimulasiToko.jalankan():
-
-    buat_dashboard(hasil, fig)     menggambar 4 grafik ke sebuah Figure matplotlib
-    simpan_dashboard(hasil, path)  menyimpan dashboard ke file PNG
-    simpan_gif(hasil, path)        menyimpan animasi replay ke file GIF
-
-Modul ini memakai class Figure langsung (bukan pyplot), jadi aman dipakai
-di dalam jendela Tkinter maupun dari terminal.
-"""
 import bisect
 import math
 
@@ -230,3 +219,80 @@ def simpan_gif(hasil, path, maks_frame=120, ms_per_frame=90):
 
     lama = [ms_per_frame] * (len(frames) - 1) + [1500]  # frame terakhir ditahan sebentar
     frames[0].save(path, save_all=True, append_images=frames[1:], duration=lama, loop=0)
+
+
+# ------------------------------------------------------ replay satu momen (statis)
+WARNA_DILAYANI = "#ffb74d"
+
+
+def siapkan_replay(fig):
+    """Menyiapkan dua area gambar untuk gambar_replay: (area kasir+antrean, area stok)."""
+    fig.clear()
+    _layout_otomatis(fig)
+    ax_kasir, ax_stok = fig.subplots(1, 2, gridspec_kw={"width_ratios": [1.25, 1]})
+    return ax_kasir, ax_stok
+
+
+def gambar_replay(ax_kasir, ax_stok, hasil, indeks):
+    """Menggambar keadaan toko pada snapshot ke-`indeks`: antrean, kasir, dan stok buku."""
+    snap = hasil["snapshots"][indeks]
+    p = hasil["parameter"]
+    _gambar_kasir(ax_kasir, snap, p["jumlah_kasir"])
+    _gambar_stok(ax_stok, hasil, snap, p["batas_restock"])
+
+
+def _gambar_kasir(ax, snap, kasir):
+    from matplotlib.patches import Rectangle
+
+    ax.clear()
+    tinggi = max(kasir, 3) * 1.7 + 1.4
+    ax.set_xlim(0, 20)
+    ax.set_ylim(0, tinggi)
+    ax.axis("off")
+    ax.set_title(f"Waktu {_jam(snap['t'])}  |  Antrean {snap['antrian']}  |  "
+                 f"Kasir sibuk {snap['kasir_sibuk']}/{kasir}", fontsize=11)
+    ax.text(0.2, tinggi - 0.3, "ANTREAN", fontsize=9, fontweight="bold", color=ABU, va="center")
+    ax.text(14.2, tinggi - 0.3, "KASIR", fontsize=9, fontweight="bold", color=ABU, va="center")
+
+    for i in range(kasir):  # kasir sebanyak kasir_sibuk berwarna oranye
+        yc = tinggi - 1.4 - i * 1.7
+        sibuk = i < snap["kasir_sibuk"]
+        ax.add_patch(Rectangle((14.2, yc - 0.6), 5.5, 1.2, color=ORANYE if sibuk else HIJAU))
+        ax.text(14.5, yc, f"Kasir {i + 1}", color="white", fontsize=10, fontweight="bold", va="center")
+        ax.text(19.5, yc, "Melayani" if sibuk else "Kosong", color="white", fontsize=9,
+                ha="right", va="center")
+        if sibuk:
+            ax.scatter([13.4], [yc], s=150, color=WARNA_DILAYANI, zorder=3)
+
+    per_baris = 12
+    baris_maks = max(1, int((tinggi - 1.4) // 1.0))
+    tampil = per_baris * baris_maks
+    antre = snap["antrian"]
+    for k in range(min(antre, tampil)):  # pelanggan terdepan paling dekat dengan kasir
+        ax.scatter([12.4 - (k % per_baris) * 0.95], [tinggi - 1.4 - (k // per_baris) * 1.0],
+                   s=120, color=BIRU, zorder=3)
+    if antre > tampil:
+        ax.text(0.2, 0.3, f"+{antre - tampil} orang lagi", fontsize=10, fontweight="bold", color=BIRU)
+    elif antre == 0:
+        ax.text(0.2, tinggi - 1.4, "(tidak ada antrean)", fontsize=10, color=ABU, va="center")
+    ax.scatter([0.7], [0.2], s=60, color=BIRU)
+    ax.text(1.1, 0.2, "Menunggu", fontsize=8, color=ABU, va="center")
+    ax.scatter([4.2], [0.2], s=60, color=WARNA_DILAYANI)
+    ax.text(4.6, 0.2, "Sedang dilayani", fontsize=8, color=ABU, va="center")
+
+
+def _gambar_stok(ax, hasil, snap, batas):
+    ax.clear()
+    judul_buku = hasil["judul_buku"]
+    nilai = [snap["stok"][j] for j in judul_buku]
+    stok_maks = max(hasil["stok_maks"], batas + 1)
+    ax.barh(range(len(judul_buku)), nilai, color=[MERAH if v <= batas else BIRU for v in nilai])
+    ax.set_yticks(range(len(judul_buku)))
+    ax.set_yticklabels(judul_buku, fontsize=8)
+    ax.invert_yaxis()
+    ax.set_xlim(0, stok_maks * 1.18)
+    ax.axvline(batas, color=MERAH, ls=":", lw=1)
+    ax.set_title(f"Stok per Buku (garis merah = batas restock {batas})", fontsize=11)
+    ax.set_xlabel("Stok")
+    for i, v in enumerate(nilai):
+        ax.text(v + stok_maks * 0.02, i, str(v), va="center", fontsize=8)
