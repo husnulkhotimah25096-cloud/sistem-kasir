@@ -21,6 +21,7 @@ from tab_simulasi import TabSimulasi
 
 WARNA_JUDUL = "#1f3a5f"
 WARNA_HABIS = "#b00020"
+WARNA_OK = "#1b5e20"
 
 
 # ---------------------------------------------------------------- fungsi bantu
@@ -69,6 +70,12 @@ def buat_tabel(parent, kolom, tinggi=10):
     return bingkai, tabel
 
 
+def petunjuk(parent, teks):
+    """Satu baris petunjuk singkat di bagian atas tiap tab."""
+    ttk.Label(parent, text="Petunjuk: " + teks, foreground="#555555",
+              wraplength=1000, justify="left").pack(fill="x", pady=(0, 8))
+
+
 def kosongkan(tabel):
     tabel.delete(*tabel.get_children())
 
@@ -101,6 +108,8 @@ class TabDasar(ttk.Frame):
 class TabKategori(TabDasar):
     def __init__(self, master, app):
         super().__init__(master, app)
+        petunjuk(self, "Isi form lalu klik Tambah. Klik baris di tabel untuk mengubah atau menghapus. "
+                       "Kategori yang masih dipakai buku tidak bisa dihapus.")
         form = ttk.LabelFrame(self, text="Data Kategori", padding=10)
         form.pack(fill="x")
         (self.v_id, self.v_nama, self.v_desk), (self.e_id, _, _) = isi_form(
@@ -181,6 +190,8 @@ class TabBuku(TabDasar):
     def __init__(self, master, app):
         super().__init__(master, app)
         self.peta_kategori = {}
+        petunjuk(self, "Klik baris di tabel untuk mengubah, menghapus, atau menambah stok. "
+                       "Kode, jenis, dan genre/bidang tidak bisa diubah setelah buku dibuat.")
 
         form = ttk.LabelFrame(self, text="Data Buku", padding=10)
         form.pack(fill="x")
@@ -354,6 +365,7 @@ class TabBuku(TabDasar):
 class TabPelanggan(TabDasar):
     def __init__(self, master, app):
         super().__init__(master, app)
+        petunjuk(self, "Klik baris di tabel untuk mengubah, menghapus, atau melihat riwayat pembelian.")
         form = ttk.LabelFrame(self, text="Data Pelanggan", padding=10)
         form.pack(fill="x")
         (self.v_id, self.v_nama, self.v_hp, self.v_alamat), (self.e_id, _, _, _) = isi_form(
@@ -456,6 +468,8 @@ class TabPelanggan(TabDasar):
 class TabKasir(TabDasar):
     def __init__(self, master, app):
         super().__init__(master, app)
+        petunjuk(self, "Langkah: 1) pilih pelanggan (boleh Umum), 2) klik dua kali buku, "
+                       "3) cek keranjang, 4) isi uang bayar lalu klik BAYAR.")
         self.trx = None
         self.peta_pelanggan = {}
         self.id_pelanggan = None  # ID pelanggan yang sedang dipilih (None = umum)
@@ -466,14 +480,14 @@ class TabKasir(TabDasar):
         kanan.pack(side="left", fill="both", expand=True)
 
         # --- kiri: pelanggan dan pilih buku
-        bp = ttk.LabelFrame(kiri, text="Pelanggan", padding=8)
+        bp = ttk.LabelFrame(kiri, text="1. Pilih Pelanggan", padding=8)
         bp.pack(fill="x")
         self.v_pelanggan = tk.StringVar(value="Umum")
         self.cb_pelanggan = ttk.Combobox(bp, textvariable=self.v_pelanggan, state="readonly")
         self.cb_pelanggan.pack(fill="x")
         self.cb_pelanggan.bind("<<ComboboxSelected>>", self.pilih_pelanggan)
 
-        bb = ttk.LabelFrame(kiri, text="Pilih Buku", padding=8)
+        bb = ttk.LabelFrame(kiri, text="2. Pilih Buku (klik dua kali untuk menambah)", padding=8)
         bb.pack(fill="both", expand=True, pady=(8, 0))
         cari = ttk.Frame(bb)
         cari.pack(fill="x", pady=(0, 6))
@@ -496,7 +510,7 @@ class TabKasir(TabDasar):
                    ).pack(side="right")
 
         # --- kanan: keranjang dan pembayaran
-        bk = ttk.LabelFrame(kanan, text="Keranjang", padding=8)
+        bk = ttk.LabelFrame(kanan, text="3. Cek Keranjang", padding=8)
         bk.pack(fill="both", expand=True)
         self.lbl_trx = ttk.Label(bk, text="", foreground=WARNA_JUDUL)
         self.lbl_trx.pack(anchor="w", pady=(0, 4))
@@ -508,9 +522,9 @@ class TabKasir(TabDasar):
         ttk.Button(aksi, text="Ubah Jumlah", command=self.ubah_jumlah).pack(side="left", padx=(0, 6))
         ttk.Button(aksi, text="Hapus Item", command=self.hapus_item).pack(side="left")
 
-        bbay = ttk.LabelFrame(kanan, text="Pembayaran", padding=8)
+        bbay = ttk.LabelFrame(kanan, text="4. Pembayaran", padding=8)
         bbay.pack(fill="x", pady=(8, 0))
-        self.lbl_total = ttk.Label(bbay, text="Total: Rp0", font=("TkDefaultFont", 16, "bold"),
+        self.lbl_total = ttk.Label(bbay, text="Total: Rp0", font=("TkDefaultFont", 22, "bold"),
                                    foreground=WARNA_JUDUL)
         self.lbl_total.pack(anchor="w")
         baris = ttk.Frame(bbay)
@@ -519,12 +533,18 @@ class TabKasir(TabDasar):
         self.v_uang = tk.StringVar()
         ttk.Entry(baris, textvariable=self.v_uang, width=18).pack(side="left", padx=6)
         self.v_uang.trace_add("write", lambda *_: self.perbarui_kembalian())
-        self.lbl_kembalian = ttk.Label(bbay, text="")
+        self.lbl_kembalian = ttk.Label(bbay, text="", font=("TkDefaultFont", 14, "bold"))
         self.lbl_kembalian.pack(anchor="w", pady=(4, 0))
         tombol = ttk.Frame(bbay)
         tombol.pack(fill="x", pady=(8, 0))
-        ttk.Button(tombol, text="BAYAR", command=self.bayar).pack(side="left", padx=(0, 6))
-        ttk.Button(tombol, text="Batalkan Transaksi", command=self.batalkan).pack(side="left")
+        self.btn_bayar = tk.Button(tombol, text="BAYAR", command=self.bayar, bg="#2e7d32", fg="white",
+                                   activebackground="#1b5e20", activeforeground="white",
+                                   disabledforeground="#cfcfcf", font=("TkDefaultFont", 12, "bold"),
+                                   padx=26, pady=6, relief="flat", cursor="hand2")
+        self.btn_bayar.pack(side="left", padx=(0, 8))
+        tk.Button(tombol, text="Batalkan Transaksi", command=self.batalkan, bg="#b00020", fg="white",
+                  activebackground="#7f0016", activeforeground="white", padx=14, pady=6,
+                  relief="flat", cursor="hand2").pack(side="left")
 
         self.mulai_transaksi()
 
@@ -570,8 +590,11 @@ class TabKasir(TabDasar):
             self.tabel_keranjang.insert("", "end", iid=d.get_buku().get_kode_buku(), values=(
                 d.get_buku().get_judul(), d.get_jumlah(),
                 rupiah(d.get_harga_satuan()), rupiah(d.get_subtotal())))
-        self.lbl_trx.config(text=f"Transaksi {self.trx.get_id_transaksi()}  |  Status: {self.trx.get_status()}")
+        ada = bool(self.trx.get_daftar_detail())
+        self.lbl_trx.config(text=f"Transaksi {self.trx.get_id_transaksi()}  |  Status: {self.trx.get_status()}"
+                                 + ("" if ada else "  |  Keranjang masih kosong"))
         self.lbl_total.config(text=f"Total: {rupiah(self.trx.hitung_total())}")
+        self.btn_bayar.config(state="normal" if ada else "disabled")
         self.perbarui_kembalian()
 
     def perbarui_kembalian(self):
@@ -582,7 +605,7 @@ class TabKasir(TabDasar):
         try:
             uang = parse_angka(teks, "Uang bayar")
             self.lbl_kembalian.config(
-                text=f"Kembalian: {rupiah(self.trx.hitung_kembalian(uang))}", foreground="#1b5e20")
+                text=f"Kembalian: {rupiah(self.trx.hitung_kembalian(uang))}", foreground=WARNA_OK)
         except PembayaranKurangError as e:
             self.lbl_kembalian.config(text=f"Kurang: {rupiah(e.total - e.dibayar)}",
                                       foreground=WARNA_HABIS)
@@ -657,6 +680,7 @@ class TabKasir(TabDasar):
 class TabLaporan(TabDasar):
     def __init__(self, master, app):
         super().__init__(master, app)
+        petunjuk(self, "Ringkasan penjualan tampil otomatis. Klik dua kali riwayat untuk melihat struknya.")
         kartu = ttk.Frame(self)
         kartu.pack(fill="x")
         self.label_kartu = {}
@@ -723,6 +747,8 @@ class AplikasiLiteraHouse(tk.Tk):
         if "clam" in gaya.theme_names():
             gaya.theme_use("clam")
         gaya.configure("Treeview", rowheight=24)
+        gaya.configure("Treeview.Heading", font=("TkDefaultFont", 10, "bold"))
+        gaya.configure("TLabelframe.Label", font=("TkDefaultFont", 10, "bold"), foreground=WARNA_JUDUL)
         gaya.configure("TNotebook.Tab", padding=(16, 6))
 
         if isi_contoh:
@@ -740,6 +766,7 @@ class AplikasiLiteraHouse(tk.Tk):
             "Kategori": TabKategori(self.notebook, self),
             "Pelanggan": TabPelanggan(self.notebook, self),
             "Laporan": TabLaporan(self.notebook, self),
+            "Simulasi": TabSimulasi(self.notebook, self),
         }
         for nama, frame in self.tab.items():
             self.notebook.add(frame, text=nama)
@@ -809,7 +836,7 @@ class AplikasiLiteraHouse(tk.Tk):
 
     def tampilkan_struk(self, transaksi):
         return self.tampilkan_teks(f"Struk {transaksi.get_id_transaksi()}", transaksi.cetak_struk())
-    
+
     def isi_data_contoh(self):
         """Memuat data tersimpan; bila belum ada, memakai data contoh."""
         from penyimpanan import FILE_DATA, muat_data

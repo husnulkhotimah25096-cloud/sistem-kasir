@@ -12,9 +12,11 @@ class StokTidakCukupError(LiteraHouseError):
         self.judul = judul
         self.diminta = diminta
         self.tersedia = tersedia
-        super().__init__(
-            f"Stok '{judul}' tidak cukup: diminta {diminta}, tersedia {tersedia}."
-        )
+        if tersedia <= 0:
+            pesan = f"Stok '{judul}' sudah habis, kamu meminta {diminta}."
+        else:
+            pesan = f"Stok '{judul}' tinggal {tersedia}, kamu meminta {diminta}."
+        super().__init__(pesan)
 
 
 class PelangganTidakDitemukanError(LiteraHouseError):
@@ -32,7 +34,8 @@ class PembayaranKurangError(LiteraHouseError):
         self.total = total
         self.dibayar = dibayar
         super().__init__(
-            f"Pembayaran kurang: total Rp{total:,.0f}, dibayar Rp{dibayar:,.0f}."
+            f"Uang bayar kurang Rp{total - dibayar:,.0f} "
+            f"(total Rp{total:,.0f}, dibayar Rp{dibayar:,.0f})."
         )
 
 

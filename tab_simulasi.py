@@ -65,21 +65,26 @@ class TabSimulasi(ttk.Frame):
         kiri = ttk.Frame(self)
         kiri.pack(side="left", fill="y", padx=(0, 10))
 
+        ttk.Label(kiri, wraplength=300, justify="left", foreground=WARNA_TEKS_REDUP,
+                  text="Simulasi ini menggambarkan antrean pembeli di kasir: pelanggan datang, "
+                       "mengantre, dilayani, lalu membayar. Gunakan untuk melihat berapa kasir "
+                       "yang dibutuhkan saat toko ramai.").pack(fill="x", pady=(0, 8))
+
         param = ttk.LabelFrame(kiri, text="Parameter Simulasi", padding=10)
         param.pack(fill="x")
         self.v_kasir = tk.StringVar(value="2")
         self.v_antar = tk.StringVar(value="75")
         self.v_jam = tk.StringVar(value="4")
         self.v_seed = tk.StringVar(value="42")
-        baris = (("Jumlah kasir", self.v_kasir, 1, 8, 1),
-                 ("Selang kedatangan (detik)", self.v_antar, 10, 600, 5),
-                 ("Durasi (jam)", self.v_jam, 1, 12, 1),
-                 ("Seed acak", self.v_seed, 0, 99999, 1))
+        baris = (("Jumlah kasir (1-8)", self.v_kasir, 1, 8, 1),
+                 ("Pelanggan datang tiap (detik)", self.v_antar, 10, 600, 5),
+                 ("Lama simulasi (jam)", self.v_jam, 1, 12, 1),
+                 ("Angka acak / seed", self.v_seed, 0, 99999, 1))
         for i, (teks, var, awal, akhir, langkah) in enumerate(baris):
             ttk.Label(param, text=teks).grid(row=i, column=0, sticky="w", padx=(0, 8), pady=3)
             ttk.Spinbox(param, from_=awal, to=akhir, increment=langkah, textvariable=var,
                         width=8).grid(row=i, column=1, sticky="e", pady=3)
-        ttk.Label(param, text="Selang kecil = toko lebih ramai.\nSeed sama = hasil selalu sama.",
+        ttk.Label(param, text="Angka detik lebih kecil = toko lebih ramai.\nSeed sama = hasil selalu sama.",
                   foreground=WARNA_TEKS_REDUP).grid(row=4, column=0, columnspan=2, sticky="w",
                                                     pady=(6, 0))
         ttk.Button(param, text="Jalankan Simulasi", command=self.jalankan).grid(
@@ -168,8 +173,8 @@ class TabSimulasi(ttk.Frame):
         def aksi():
             kasir = baca_angka(self.v_kasir.get(), "Jumlah kasir", int, 1, 8)
             antar = baca_angka(self.v_antar.get(), "Selang kedatangan", float, 1)
-            jam = baca_angka(self.v_jam.get(), "Durasi", float, 0.1, 24)
-            seed = baca_angka(self.v_seed.get(), "Seed", int, 0)
+            jam = baca_angka(self.v_jam.get(), "Lama simulasi", float, 0.1, 24)
+            seed = baca_angka(self.v_seed.get(), "Angka acak (seed)", int, 0)
             sim = SimulasiToko(self.app.daftar_buku, self.app.daftar_pelanggan,
                                jumlah_kasir=kasir, rata_antar_kedatangan=antar,
                                durasi=jam * 3600, seed=seed)

@@ -16,6 +16,7 @@ from transaksi import Transaksi
 
 HIJAU = "#2e7d32"
 HIJAU_TUA = "#1b5e20"
+MERAH = "#b00020"
 ORANYE = "#ef6c00"
 BIRU = "#1565c0"
 KECEPATAN_LIVE = {"30x": 30, "60x": 60, "120x": 120, "300x": 300}
@@ -112,15 +113,18 @@ def peta_kategori():
 def tab_kasir():
     ss = st.session_state
     trx = ss.trx
+    st.caption("Langkah: 1) pilih pelanggan (boleh Umum), 2) pilih buku lalu tambah ke keranjang, "
+               "3) cek keranjang, 4) isi uang bayar lalu klik BAYAR.")
     kiri, kanan = st.columns([1, 1.2], gap="large")
 
     with kiri:
-        st.subheader("Pelanggan")
+        st.subheader("1. Pilih Pelanggan")
         opsi = {"Umum": None, **{label_pelanggan(p): p for p in ss.pelanggan}}
-        pilihan = st.selectbox("Pilih pelanggan", list(opsi), key=f"plg_{trx.get_id_transaksi()}")
+        pilihan = st.selectbox("Pelanggan", list(opsi), key=f"plg_{trx.get_id_transaksi()}",
+                               help="Pilih 'Umum' bila pembeli bukan pelanggan terdaftar.")
         trx.pilih_pelanggan(opsi[pilihan])
 
-        st.subheader("Pilih Buku")
+        st.subheader("2. Pilih Buku")
         opsi_buku = {label_buku(b): b for b in ss.buku}
         buku = opsi_buku[st.selectbox("Buku", list(opsi_buku), key="kasir_buku")]
         st.caption(f"Harga {rupiah(buku.get_harga())}  |  Stok {buku.get_stok()}")
@@ -130,7 +134,7 @@ def tab_kasir():
                 st.rerun()
 
     with kanan:
-        st.subheader(f"Keranjang  -  {trx.get_id_transaksi()}")
+        st.subheader(f"3. Cek Keranjang  -  {trx.get_id_transaksi()}")
         detail = trx.get_daftar_detail()
         if detail:
             tampil_tabel([{"Judul": d.get_buku().get_judul(), "Jumlah": d.get_jumlah(),
@@ -147,19 +151,24 @@ def tab_kasir():
                 if coba(lambda: trx.hapus_detail_transaksi(item)):
                     st.rerun()
         else:
-            st.info("Keranjang masih kosong. Pilih buku di sebelah kiri.")
+            st.info("Keranjang masih kosong. Pilih buku di sebelah kiri, lalu klik 'Tambah ke Keranjang'.")
 
-        st.metric("Total", rupiah(trx.hitung_total()))
+        st.subheader("4. Pembayaran")
+        st.markdown(f"<h2 style='margin:0'>Total: {rupiah(trx.hitung_total())}</h2>",
+                    unsafe_allow_html=True)
         uang = st.number_input("Uang bayar (Rp)", min_value=0, value=0, step=5000,
                                key=f"uang_{trx.get_id_transaksi()}")
         if uang > 0 and detail:
             try:
-                st.success(f"Kembalian: {rupiah(trx.hitung_kembalian(int(uang)))}")
+                kembalian = trx.hitung_kembalian(int(uang))
+                st.markdown(f"<h3 style='margin:0;color:{HIJAU}'>Kembalian: {rupiah(kembalian)}</h3>",
+                            unsafe_allow_html=True)
             except PembayaranKurangError as e:
-                st.warning(f"Kurang: {rupiah(e.total - e.dibayar)}")
+                st.markdown(f"<h3 style='margin:0;color:{MERAH}'>Kurang: "
+                            f"{rupiah(e.total - e.dibayar)}</h3>", unsafe_allow_html=True)
 
         b1, b2 = st.columns(2)
-        if b1.button("BAYAR", key="btn_bayar", type="primary"):
+        if b1.button("BAYAR", key="btn_bayar", type="primary", disabled=not detail):
             def aksi():
                 trx.proses_pembayaran(int(uang))
                 trx.simpan_transaksi(ss.penjualan)
@@ -183,6 +192,8 @@ def tab_kasir():
 # ---------------------------------------------------------------------- Buku
 def tab_buku():
     ss = st.session_state
+    st.caption("Cari buku di kolom pencarian. Untuk menambah buku, pakai form kiri; "
+               "untuk mengubah, menghapus, atau menambah stok, pilih buku di form kanan.")
     cari = st.text_input("Cari buku (judul / kode)", key="cari_buku")
     data = Buku.cari_buku(ss.buku, cari.strip()) if cari.strip() else ss.buku
     tampil_tabel([{"Kode": b.get_kode_buku(), "Judul": b.get_judul(), "Penulis": b.get_penulis(),
@@ -261,6 +272,8 @@ def tab_buku():
 # ------------------------------------------------------------------ Kategori
 def tab_kategori():
     ss = st.session_state
+    st.caption("Tambah kategori lewat form kiri. Untuk mengubah atau menghapus, pilih kategori di form kanan. "
+               "Kategori yang masih dipakai buku tidak bisa dihapus.")
     tampil_tabel([{"ID": k.get_id_kategori(), "Nama": k.get_nama_kategori(), "Deskripsi": k.get_deskripsi()}
                   for k in ss.kategori])
     kiri, kanan = st.columns(2, gap="large")
@@ -303,6 +316,8 @@ def tab_kategori():
 # ----------------------------------------------------------------- Pelanggan
 def tab_pelanggan():
     ss = st.session_state
+    st.caption("Tambah pelanggan lewat form kiri. Untuk mengubah, menghapus, atau melihat riwayat "
+               "pembelian, pilih pelanggan di form kanan.")
     tampil_tabel([{"ID": p.get_id_pelanggan(), "Nama": p.get_nama(), "Nomor HP": p.get_nomor_hp(),
                    "Alamat": p.get_alamat(), "Transaksi": len(p.lihat_riwayat_pembelian())}
                   for p in ss.pelanggan])
@@ -362,6 +377,7 @@ def tab_pelanggan():
 # ------------------------------------------------------------------- Laporan
 def tab_laporan():
     pj = st.session_state.penjualan
+    st.caption("Ringkasan penjualan tampil otomatis. Pilih transaksi di kanan bawah untuk melihat struknya.")
     laporan = pj.buat_laporan_penjualan()
     terlaris = pj.buku_terlaris()
     m1, m2, m3, m4 = st.columns(4)
@@ -494,17 +510,23 @@ def simpan_hasil(hasil):
 
 def tab_simulasi():
     ss = st.session_state
-    st.caption("Simulasi antrean kasir memakai SimPy dan class asli proyek (Transaksi, Buku, Penjualan). "
-               "Data yang dipakai adalah salinan, jadi stok asli di tab Buku tidak berubah.")
+    st.caption("Simulasi ini menggambarkan antrean pembeli di kasir: pelanggan datang, mengantre, "
+               "dilayani, lalu membayar. Dipakai untuk melihat berapa kasir yang dibutuhkan saat toko ramai. "
+               "Simulasi memakai SimPy dan class asli proyek pada salinan data, jadi stok asli "
+               "di tab Buku tidak berubah.")
     k1, k2, k3, k4 = st.columns(4)
-    kasir = k1.number_input("Jumlah kasir", 1, 10, 2, key="sim_kasir")
-    antar = k2.number_input("Pelanggan datang tiap (detik)", 5, 600, 75, key="sim_antar")
-    jam = k3.number_input("Durasi simulasi (jam)", 1, 24, 4, key="sim_jam")
-    seed = k4.number_input("Seed acak", 0, 999999, 42, key="sim_seed")
+    kasir = k1.number_input("Jumlah kasir", 1, 10, 2, key="sim_kasir",
+                            help="Makin banyak kasir, antrean makin pendek.")
+    antar = k2.number_input("Pelanggan datang tiap (detik)", 5, 600, 75, key="sim_antar",
+                            help="Angka kecil = toko lebih ramai.")
+    jam = k3.number_input("Durasi simulasi (jam)", 1, 24, 4, key="sim_jam",
+                          help="Berapa lama waktu toko yang disimulasikan.")
+    seed = k4.number_input("Seed acak", 0, 999999, 42, key="sim_seed",
+                           help="Seed sama menghasilkan hasil yang sama.")
     b1, b2, b3 = st.columns([1.3, 1, 1])
     kecepatan = b3.selectbox("Kecepatan live (detik simulasi per detik nyata)", list(KECEPATAN_LIVE),
                              index=2, key="sim_kecepatan")
-    live = b1.button("Mulai Simulasi Live (maks 4 kasir)", key="btn_sim_live", type="primary")
+    live = b1.button("Mulai Simulasi Live (1-4 kasir)", key="btn_sim_live", type="primary")
     cepat = b2.button("Hitung Cepat (tanpa animasi)", key="btn_sim_cepat")
 
     def buat_simulasi():
@@ -571,6 +593,11 @@ def main():
     init_state()
     st.title("📚 Litera House - Bookstore POS")
     tampilkan_pesan()
+    with st.expander("Cara memakai aplikasi", expanded=False):
+        st.markdown("1. **Kasir**: pilih pelanggan, pilih buku, tambah ke keranjang, isi uang bayar, klik BAYAR.\n"
+                    "2. **Buku / Kategori / Pelanggan**: kelola data master.\n"
+                    "3. **Laporan**: lihat hasil penjualan.\n"
+                    "4. **Simulasi**: coba antrean kasir dengan SimPy.")
     tabs = st.tabs(["Kasir", "Buku", "Kategori", "Pelanggan", "Laporan", "Simulasi (SimPy)"])
     for tab, isi in zip(tabs, (tab_kasir, tab_buku, tab_kategori, tab_pelanggan, tab_laporan, tab_simulasi)):
         with tab:
